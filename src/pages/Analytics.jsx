@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { PageHeader } from '../components/common/PageHeader';
 import { Card } from '../components/common/Card';
 import { Select } from '../components/common/Select';
@@ -18,24 +18,35 @@ export const Analytics = () => {
   const [topProducts, setTopProducts] = useState([]);
   const [loading, setLoading] = useState(true);
 
+  const fetchAnalytics = useCallback(async () => {
+    setLoading(true);
+    try {
+      const [analyticsRes, productsRes] = await Promise.all([
+        analyticsApi.getOverview(),
+        productApi.getAll({ limit: 5, sortBy: 'sales', sortOrder: 'desc' }),
+      ]);
+      setData(analyticsRes);
+      setTopProducts(productsRes.data);
+    } catch (err) {
+      console.error('Failed to load analytics', err);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
-    const fetchAnalytics = async () => {
-      setLoading(true);
-      try {
-        const [analyticsRes, productsRes] = await Promise.all([
-          analyticsApi.getOverview(),
-          productApi.getAll({ limit: 5, sortBy: 'sales', sortOrder: 'desc' }),
-        ]);
-        setData(analyticsRes);
-        setTopProducts(productsRes.data);
-      } catch (err) {
-        console.error('Failed to load analytics', err);
-      } finally {
-        setLoading(false);
-      }
-    };
     fetchAnalytics();
-  }, [timeRange]);
+  }, [timeRange, fetchAnalytics]);
+
+  const timeRangeOptions = useMemo(
+    () => [
+      { value: '7d', label: 'Last 7 Days' },
+      { value: '30d', label: 'Last 30 Days' },
+      { value: '90d', label: 'Last 90 Days' },
+      { value: '1y', label: 'Past 1 Year' },
+    ],
+    []
+  );
 
   return (
     <div className="bg-white">
@@ -46,12 +57,7 @@ export const Analytics = () => {
           <div className="flex items-center gap-2">
             <span className="text-xs text-slate-700 font-extrabold">Time Horizon:</span>
             <Select
-              options={[
-                { value: '7d', label: 'Last 7 Days' },
-                { value: '30d', label: 'Last 30 Days' },
-                { value: '90d', label: 'Last 90 Days' },
-                { value: '1y', label: 'Past 1 Year' },
-              ]}
+              options={timeRangeOptions}
               value={timeRange}
               onChange={(e) => setTimeRange(e.target.value)}
               className="w-36 py-1.5 font-bold text-xs"

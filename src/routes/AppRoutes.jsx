@@ -4,7 +4,7 @@ import { ProtectedRoute } from './ProtectedRoute';
 import { PublicRoute } from './PublicRoute';
 import { DashboardLayout } from '../layouts/DashboardLayout';
 import { AuthLayout } from '../layouts/AuthLayout';
-import { Loader } from '../components/common/Loader';
+import { HydrationSpinner } from '../components/feedback/HydrationSpinner';
 
 // Lazy Loaded Pages
 const Login = lazy(() => import('../pages/Login'));
@@ -22,9 +22,11 @@ export const AppRoutes = () => {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen flex items-center justify-center bg-white">
-          <Loader size="lg" text="Loading application module..." />
-        </div>
+        <HydrationSpinner
+          title="Loading Enterprise Module"
+          subtitle="Fetching route bundle & initializing telemetry view..."
+          fullscreen={true}
+        />
       }
     >
       <Routes>

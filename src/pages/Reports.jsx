@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import toast from 'react-hot-toast';
 import { PageHeader } from '../components/common/PageHeader';
 import { Card } from '../components/common/Card';
@@ -14,7 +14,7 @@ export const Reports = () => {
   const [reportData, setReportData] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  const fetchReport = async (type) => {
+  const fetchReport = useCallback(async (type) => {
     setLoading(true);
     try {
       const data = await reportApi.generate(type);
@@ -24,28 +24,33 @@ export const Reports = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     fetchReport(reportType);
-  }, [reportType]);
+  }, [reportType, fetchReport]);
 
-  const handleExport = () => {
+  const handleExport = useCallback(() => {
     if (!reportData || reportData.length === 0) {
       toast.error('No report data available to export.');
       return;
     }
     exportToCSV(reportData, `${reportType}_report_${new Date().toISOString().split('T')[0]}`);
     toast.success(`Successfully exported ${reportType} report to CSV.`);
-  };
+  }, [reportData, reportType]);
 
-  const columns = reportData.length > 0
-    ? Object.keys(reportData[0]).map((key) => ({
-        key,
-        title: key.replace(/([A-Z])/g, ' $1').toUpperCase(),
-        render: (val) => (typeof val === 'object' ? JSON.stringify(val) : String(val ?? '')),
-      }))
-    : [];
+  const columns = useMemo(
+    () =>
+      reportData.length > 0
+        ? Object.keys(reportData[0]).map((key) => ({
+            key,
+            title: key.replace(/([A-Z])/g, ' $1').toUpperCase(),
+            render: (val) => (typeof val === 'object' ? JSON.stringify(val) : String(val ?? '')),
+          }))
+        : [],
+    [reportData]
+  );
+
 
   return (
     <div className="bg-white">

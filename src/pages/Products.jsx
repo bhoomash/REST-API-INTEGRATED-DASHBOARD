@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useForm } from 'react-hook-form';
 import toast from 'react-hot-toast';
 import { PageHeader } from '../components/common/PageHeader';
@@ -62,16 +62,18 @@ export const Products = () => {
     fetchProducts();
   }, [fetchProducts]);
 
-  const handleSort = (columnKey) => {
-    if (sortBy === columnKey) {
-      setSortOrder((prev) => (prev === 'asc' ? 'desc' : 'asc'));
-    } else {
-      setSortBy(columnKey);
+  const handleSort = useCallback((columnKey) => {
+    setSortBy((prevSortBy) => {
+      if (prevSortBy === columnKey) {
+        setSortOrder((prevOrder) => (prevOrder === 'asc' ? 'desc' : 'asc'));
+        return columnKey;
+      }
       setSortOrder('asc');
-    }
-  };
+      return columnKey;
+    });
+  }, []);
 
-  const handleOpenAdd = () => {
+  const handleOpenAdd = useCallback(() => {
     setSelectedProduct(null);
     reset({
       name: '',
@@ -82,9 +84,9 @@ export const Products = () => {
       status: 'In Stock',
     });
     setIsFormModalOpen(true);
-  };
+  }, [reset]);
 
-  const handleOpenEdit = (product) => {
+  const handleOpenEdit = useCallback((product) => {
     setSelectedProduct(product);
     setValue('name', product.name);
     setValue('category', product.category);
@@ -93,14 +95,14 @@ export const Products = () => {
     setValue('sku', product.sku);
     setValue('status', product.status);
     setIsFormModalOpen(true);
-  };
+  }, [setValue]);
 
-  const handleOpenDelete = (product) => {
+  const handleOpenDelete = useCallback((product) => {
     setSelectedProduct(product);
     setIsConfirmOpen(true);
-  };
+  }, []);
 
-  const handleSaveProduct = async (data) => {
+  const handleSaveProduct = useCallback(async (data) => {
     setActionLoading(true);
     const payload = {
       ...data,
@@ -122,9 +124,9 @@ export const Products = () => {
     } finally {
       setActionLoading(false);
     }
-  };
+  }, [selectedProduct, fetchProducts]);
 
-  const handleDeleteProduct = async () => {
+  const handleDeleteProduct = useCallback(async () => {
     if (!selectedProduct) return;
     setActionLoading(true);
     try {
@@ -137,89 +139,93 @@ export const Products = () => {
     } finally {
       setActionLoading(false);
     }
-  };
+  }, [selectedProduct, fetchProducts]);
 
-  const columns = [
-    {
-      key: 'name',
-      title: 'Product',
-      sortable: true,
-      render: (_, row) => (
-        <div className="flex items-center gap-3">
-          <img
-            src={row.image}
-            alt={row.name}
-            className="h-10 w-10 rounded-lg object-cover border border-slate-200 bg-white shrink-0"
-          />
-          <div>
-            <p className="font-extrabold text-slate-900">{row.name}</p>
-            <p className="text-[11px] font-mono text-slate-500 font-semibold">{row.sku}</p>
+  const columns = useMemo(
+    () => [
+      {
+        key: 'name',
+        title: 'Product',
+        sortable: true,
+        render: (_, row) => (
+          <div className="flex items-center gap-3">
+            <img
+              src={row.image}
+              alt={row.name}
+              className="h-10 w-10 rounded-lg object-cover border border-slate-200 bg-white shrink-0"
+            />
+            <div>
+              <p className="font-extrabold text-slate-900">{row.name}</p>
+              <p className="text-[11px] font-mono text-slate-500 font-semibold">{row.sku}</p>
+            </div>
           </div>
-        </div>
-      ),
-    },
-    {
-      key: 'category',
-      title: 'Category',
-      sortable: true,
-      render: (val) => <span className="font-semibold text-slate-900">{val}</span>,
-    },
-    {
-      key: 'price',
-      title: 'Price',
-      sortable: true,
-      render: (val) => <span className="font-extrabold text-slate-900">{formatCurrency(val)}</span>,
-    },
-    {
-      key: 'rating',
-      title: 'Rating',
-      sortable: true,
-      render: (val) => (
-        <div className="flex items-center gap-1 text-amber-500 font-bold">
-          <FiStar className="fill-amber-400 h-3.5 w-3.5" />
-          <span>{val}</span>
-        </div>
-      ),
-    },
-    {
-      key: 'stock',
-      title: 'Stock Quantity',
-      sortable: true,
-      render: (val) => <span className="font-mono font-semibold text-slate-900">{val} units</span>,
-    },
-    {
-      key: 'status',
-      title: 'Status',
-      sortable: true,
-      render: (val) => (
-        <Badge variant={val === 'In Stock' ? 'success' : val === 'Low Stock' ? 'warning' : 'danger'}>
-          {val}
-        </Badge>
-      ),
-    },
-    {
-      key: 'actions',
-      title: 'Actions',
-      render: (_, row) => (
-        <div className="flex items-center gap-1.5">
-          <button
-            onClick={() => handleOpenEdit(row)}
-            className="p-1.5 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors"
-            title="Edit Product"
-          >
-            <FiEdit2 className="h-4 w-4" />
-          </button>
-          <button
-            onClick={() => handleOpenDelete(row)}
-            className="p-1.5 rounded-lg text-slate-600 hover:text-rose-600 hover:bg-rose-50 transition-colors"
-            title="Delete Product"
-          >
-            <FiTrash2 className="h-4 w-4" />
-          </button>
-        </div>
-      ),
-    },
-  ];
+        ),
+      },
+      {
+        key: 'category',
+        title: 'Category',
+        sortable: true,
+        render: (val) => <span className="font-semibold text-slate-900">{val}</span>,
+      },
+      {
+        key: 'price',
+        title: 'Price',
+        sortable: true,
+        render: (val) => <span className="font-extrabold text-slate-900">{formatCurrency(val)}</span>,
+      },
+      {
+        key: 'rating',
+        title: 'Rating',
+        sortable: true,
+        render: (val) => (
+          <div className="flex items-center gap-1 text-amber-500 font-bold">
+            <FiStar className="fill-amber-400 h-3.5 w-3.5" />
+            <span>{val}</span>
+          </div>
+        ),
+      },
+      {
+        key: 'stock',
+        title: 'Stock Quantity',
+        sortable: true,
+        render: (val) => <span className="font-mono font-semibold text-slate-900">{val} units</span>,
+      },
+      {
+        key: 'status',
+        title: 'Status',
+        sortable: true,
+        render: (val) => (
+          <Badge variant={val === 'In Stock' ? 'success' : val === 'Low Stock' ? 'warning' : 'danger'}>
+            {val}
+          </Badge>
+        ),
+      },
+      {
+        key: 'actions',
+        title: 'Actions',
+        render: (_, row) => (
+          <div className="flex items-center gap-1.5">
+            <button
+              onClick={() => handleOpenEdit(row)}
+              className="p-1.5 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors"
+              title="Edit Product"
+            >
+              <FiEdit2 className="h-4 w-4" />
+            </button>
+            <button
+              onClick={() => handleOpenDelete(row)}
+              className="p-1.5 rounded-lg text-slate-600 hover:text-rose-600 hover:bg-rose-50 transition-colors"
+              title="Delete Product"
+            >
+              <FiTrash2 className="h-4 w-4" />
+            </button>
+          </div>
+        ),
+      },
+    ],
+    [handleOpenEdit, handleOpenDelete]
+  );
+
 
   return (
     <div className="bg-white">

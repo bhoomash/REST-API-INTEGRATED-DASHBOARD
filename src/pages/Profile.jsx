@@ -43,7 +43,7 @@ export const Profile = () => {
     }, 400);
   };
 
-  const onChangePassword = async (data) => {
+  const onChangePassword = async (_data) => {
     setPassLoading(true);
     setTimeout(() => {
       toast.success('Password updated successfully.');

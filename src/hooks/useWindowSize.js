@@ -1,5 +1,8 @@
 import { useState, useLayoutEffect } from 'react';
 
+/**
+ * Optimized Custom Hook for window dimension telemetry with requestAnimationFrame throttling
+ */
 export function useWindowSize() {
   const [size, setSize] = useState({
     width: typeof window !== 'undefined' ? window.innerWidth : 1200,
@@ -7,15 +10,28 @@ export function useWindowSize() {
   });
 
   useLayoutEffect(() => {
+    let animationFrameId = null;
+
     function updateSize() {
-      setSize({ width: window.innerWidth, height: window.innerHeight });
+      if (animationFrameId) return;
+
+      animationFrameId = window.requestAnimationFrame(() => {
+        setSize({ width: window.innerWidth, height: window.innerHeight });
+        animationFrameId = null;
+      });
     }
 
-    window.addEventListener('resize', updateSize);
+    window.addEventListener('resize', updateSize, { passive: true });
     updateSize();
 
-    return () => window.removeEventListener('resize', updateSize);
+    return () => {
+      if (animationFrameId) {
+        window.cancelAnimationFrame(animationFrameId);
+      }
+      window.removeEventListener('resize', updateSize);
+    };
   }, []);
 
   return size;
 }
+

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { PageHeader } from '../components/common/PageHeader';
 import { Card } from '../components/common/Card';
 import { Button } from '../components/common/Button';
@@ -28,7 +28,7 @@ export const Dashboard = () => {
   const [recentUsers, setRecentUsers] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  const fetchDashboardData = async () => {
+  const fetchDashboardData = useCallback(async () => {
     setLoading(true);
     try {
       // Refresh DB cache to ensure Indian mock data is rendered
@@ -46,56 +46,60 @@ export const Dashboard = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     fetchDashboardData();
-  }, []);
+  }, [fetchDashboardData]);
 
-  const kpis = [
-    {
-      title: 'Total Users',
-      value: formatNumber(data?.kpi?.totalUsers?.value),
-      change: data?.kpi?.totalUsers?.change,
-      isPositive: data?.kpi?.totalUsers?.isPositive,
-      icon: FiUsers,
-    },
-    {
-      title: 'Total Revenue',
-      value: formatCurrency(data?.kpi?.revenue?.value),
-      change: data?.kpi?.revenue?.change,
-      isPositive: data?.kpi?.revenue?.isPositive,
-      icon: FiDollarSign,
-    },
-    {
-      title: 'Total Orders',
-      value: formatNumber(data?.kpi?.orders?.value),
-      change: data?.kpi?.orders?.change,
-      isPositive: data?.kpi?.orders?.isPositive,
-      icon: FiShoppingBag,
-    },
-    {
-      title: 'Total Products',
-      value: formatNumber(data?.kpi?.products?.value),
-      change: data?.kpi?.products?.change,
-      isPositive: data?.kpi?.products?.isPositive,
-      icon: FiBox,
-    },
-    {
-      title: 'Active Users',
-      value: formatNumber(data?.kpi?.activeUsers?.value),
-      change: data?.kpi?.activeUsers?.change,
-      isPositive: data?.kpi?.activeUsers?.isPositive,
-      icon: FiActivity,
-    },
-    {
-      title: 'Growth Rate',
-      value: formatPercentage(data?.kpi?.growthRate?.value),
-      change: data?.kpi?.growthRate?.change,
-      isPositive: data?.kpi?.growthRate?.isPositive,
-      icon: FiTrendingUp,
-    },
-  ];
+  const kpis = useMemo(
+    () => [
+      {
+        title: 'Total Users',
+        value: formatNumber(data?.kpi?.totalUsers?.value),
+        change: data?.kpi?.totalUsers?.change,
+        isPositive: data?.kpi?.totalUsers?.isPositive,
+        icon: FiUsers,
+      },
+      {
+        title: 'Total Revenue',
+        value: formatCurrency(data?.kpi?.revenue?.value),
+        change: data?.kpi?.revenue?.change,
+        isPositive: data?.kpi?.revenue?.isPositive,
+        icon: FiDollarSign,
+      },
+      {
+        title: 'Total Orders',
+        value: formatNumber(data?.kpi?.orders?.value),
+        change: data?.kpi?.orders?.change,
+        isPositive: data?.kpi?.orders?.isPositive,
+        icon: FiShoppingBag,
+      },
+      {
+        title: 'Total Products',
+        value: formatNumber(data?.kpi?.products?.value),
+        change: data?.kpi?.products?.change,
+        isPositive: data?.kpi?.products?.isPositive,
+        icon: FiBox,
+      },
+      {
+        title: 'Active Users',
+        value: formatNumber(data?.kpi?.activeUsers?.value),
+        change: data?.kpi?.activeUsers?.change,
+        isPositive: data?.kpi?.activeUsers?.isPositive,
+        icon: FiActivity,
+      },
+      {
+        title: 'Growth Rate',
+        value: formatPercentage(data?.kpi?.growthRate?.value),
+        change: data?.kpi?.growthRate?.change,
+        isPositive: data?.kpi?.growthRate?.isPositive,
+        icon: FiTrendingUp,
+      },
+    ],
+    [data]
+  );
+
 
   return (
     <div className="bg-white">

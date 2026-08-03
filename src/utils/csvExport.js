@@ -1,3 +1,5 @@
+import toast from 'react-hot-toast';
+
 /**
  * Exports JSON array data to a downloadable CSV file.
  * @param {Array<Object>} data 
@@ -5,7 +7,7 @@
  */
 export const exportToCSV = (data, filename = 'export.csv') => {
   if (!data || !data.length) {
-    alert('No data available to export.');
+    toast.error('No data available to export.');
     return;
   }
 

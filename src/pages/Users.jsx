@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useForm } from 'react-hook-form';
 import toast from 'react-hot-toast';
 import { PageHeader } from '../components/common/PageHeader';
@@ -64,16 +64,18 @@ export const Users = () => {
     fetchUsers();
   }, [fetchUsers]);
 
-  const handleSort = (columnKey) => {
-    if (sortBy === columnKey) {
-      setSortOrder((prev) => (prev === 'asc' ? 'desc' : 'asc'));
-    } else {
-      setSortBy(columnKey);
+  const handleSort = useCallback((columnKey) => {
+    setSortBy((prevSortBy) => {
+      if (prevSortBy === columnKey) {
+        setSortOrder((prevOrder) => (prevOrder === 'asc' ? 'desc' : 'asc'));
+        return columnKey;
+      }
       setSortOrder('asc');
-    }
-  };
+      return columnKey;
+    });
+  }, []);
 
-  const handleOpenAdd = () => {
+  const handleOpenAdd = useCallback(() => {
     setSelectedUser(null);
     reset({
       name: '',
@@ -83,9 +85,9 @@ export const Users = () => {
       status: 'Active',
     });
     setIsFormModalOpen(true);
-  };
+  }, [reset]);
 
-  const handleOpenEdit = (user) => {
+  const handleOpenEdit = useCallback((user) => {
     setSelectedUser(user);
     setValue('name', user.name);
     setValue('email', user.email);
@@ -93,19 +95,19 @@ export const Users = () => {
     setValue('role', user.role);
     setValue('status', user.status);
     setIsFormModalOpen(true);
-  };
+  }, [setValue]);
 
-  const handleOpenView = (user) => {
+  const handleOpenView = useCallback((user) => {
     setSelectedUser(user);
     setIsDetailModalOpen(true);
-  };
+  }, []);
 
-  const handleOpenDelete = (user) => {
+  const handleOpenDelete = useCallback((user) => {
     setSelectedUser(user);
     setIsConfirmOpen(true);
-  };
+  }, []);
 
-  const handleSaveUser = async (data) => {
+  const handleSaveUser = useCallback(async (data) => {
     setActionLoading(true);
     try {
       if (selectedUser) {
@@ -122,9 +124,9 @@ export const Users = () => {
     } finally {
       setActionLoading(false);
     }
-  };
+  }, [selectedUser, fetchUsers]);
 
-  const handleDeleteUser = async () => {
+  const handleDeleteUser = useCallback(async () => {
     if (!selectedUser) return;
     setActionLoading(true);
     try {
@@ -137,84 +139,88 @@ export const Users = () => {
     } finally {
       setActionLoading(false);
     }
-  };
+  }, [selectedUser, fetchUsers]);
 
-  const columns = [
-    {
-      key: 'name',
-      title: 'User',
-      sortable: true,
-      render: (_, row) => (
-        <div className="flex items-center gap-3">
-          <Avatar src={row.avatar} name={row.name} size="md" />
-          <div>
-            <p className="font-extrabold text-slate-900">{row.name}</p>
-            <p className="text-[11px] text-slate-500 font-medium">{row.email}</p>
+  const columns = useMemo(
+    () => [
+      {
+        key: 'name',
+        title: 'User',
+        sortable: true,
+        render: (_, row) => (
+          <div className="flex items-center gap-3">
+            <Avatar src={row.avatar} name={row.name} size="md" />
+            <div>
+              <p className="font-extrabold text-slate-900">{row.name}</p>
+              <p className="text-[11px] text-slate-500 font-medium">{row.email}</p>
+            </div>
           </div>
-        </div>
-      ),
-    },
-    {
-      key: 'phone',
-      title: 'Phone',
-      render: (val) => <span className="font-mono text-[11px] text-slate-700 font-semibold">{val || 'N/A'}</span>,
-    },
-    {
-      key: 'role',
-      title: 'Role',
-      sortable: true,
-      render: (val) => (
-        <Badge variant={val === 'Admin' ? 'info' : val === 'Editor' ? 'warning' : 'neutral'}>
-          {val}
-        </Badge>
-      ),
-    },
-    {
-      key: 'status',
-      title: 'Status',
-      sortable: true,
-      render: (val) => (
-        <Badge variant={val === 'Active' ? 'success' : 'danger'}>
-          {val}
-        </Badge>
-      ),
-    },
-    {
-      key: 'createdDate',
-      title: 'Created Date',
-      sortable: true,
-      render: (val) => formatDate(val),
-    },
-    {
-      key: 'actions',
-      title: 'Actions',
-      render: (_, row) => (
-        <div className="flex items-center gap-1.5">
-          <button
-            onClick={() => handleOpenView(row)}
-            className="p-1.5 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors"
-            title="View Details"
-          >
-            <FiEye className="h-4 w-4" />
-          </button>
-          <button
-            onClick={() => handleOpenEdit(row)}
-            className="p-1.5 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors"
-            title="Edit User"
-          >
-            <FiEdit2 className="h-4 w-4" />
-          </button>
-          <button
-            onClick={() => handleOpenDelete(row)}
-            className="p-1.5 rounded-lg text-slate-600 hover:text-rose-600 hover:bg-rose-50 transition-colors"
-            title="Delete User"
-          >
-            <FiTrash2 className="h-4 w-4" />
-          </button>
-        </div>
-      ),
-    },
-  ];
+        ),
+      },
+      {
+        key: 'phone',
+        title: 'Phone',
+        render: (val) => <span className="font-mono text-[11px] text-slate-700 font-semibold">{val || 'N/A'}</span>,
+      },
+      {
+        key: 'role',
+        title: 'Role',
+        sortable: true,
+        render: (val) => (
+          <Badge variant={val === 'Admin' ? 'info' : val === 'Editor' ? 'warning' : 'neutral'}>
+            {val}
+          </Badge>
+        ),
+      },
+      {
+        key: 'status',
+        title: 'Status',
+        sortable: true,
+        render: (val) => (
+          <Badge variant={val === 'Active' ? 'success' : 'danger'}>
+            {val}
+          </Badge>
+        ),
+      },
+      {
+        key: 'createdDate',
+        title: 'Created Date',
+        sortable: true,
+        render: (val) => formatDate(val),
+      },
+      {
+        key: 'actions',
+        title: 'Actions',
+        render: (_, row) => (
+          <div className="flex items-center gap-1.5">
+            <button
+              onClick={() => handleOpenView(row)}
+              className="p-1.5 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors"
+              title="View Details"
+            >
+              <FiEye className="h-4 w-4" />
+            </button>
+            <button
+              onClick={() => handleOpenEdit(row)}
+              className="p-1.5 rounded-lg text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition-colors"
+              title="Edit User"
+            >
+              <FiEdit2 className="h-4 w-4" />
+            </button>
+            <button
+              onClick={() => handleOpenDelete(row)}
+              className="p-1.5 rounded-lg text-slate-600 hover:text-rose-600 hover:bg-rose-50 transition-colors"
+              title="Delete User"
+            >
+              <FiTrash2 className="h-4 w-4" />
+            </button>
+          </div>
+        ),
+      },
+    ],
+    [handleOpenView, handleOpenEdit, handleOpenDelete]
+  );
+
 
   return (
     <div className="bg-white">
